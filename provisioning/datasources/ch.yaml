@@ -1,0 +1,16 @@
+apiVersion: 1
+datasources:
+  - name: ClickHouse
+    uid: market
+    type: grafana-clickhouse-datasource
+    access: proxy
+    isDefault: true
+    jsonData:
+      host: clickhouse
+      port: 9000
+      protocol: native
+      username: viewer
+      defaultDatabase: default
+      secure: false
+    secureJsonData:
+      password: demo_view

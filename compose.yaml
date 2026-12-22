@@ -1,0 +1,40 @@
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_USER: loader
+      CLICKHOUSE_PASSWORD: local_demo
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--user", "loader", "--password", "local_demo", "--query", "SELECT 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    volumes:
+      - data:/var/lib/clickhouse
+  seed:
+    image: python:3.12-slim
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    working_dir: /demo
+    volumes:
+      - .:/demo:ro
+    command: python -B pipeline.py
+  grafana:
+    image: grafana/grafana:11.6.1
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    environment:
+      GF_INSTALL_PLUGINS: grafana-clickhouse-datasource 4.8.0
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/demo/search.json
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ./dash:/var/lib/demo:ro
+volumes:
+  data:
